@@ -68,7 +68,8 @@ const fr = {
   image_path: 'Photo du produit',
   avatar_path: 'Photo de profil de la boutique',
   cover_path: 'Photo de couverture',
-  cover_hint: 'Grande photo en haut de la page boutique (paysage, au moins 1 600 px de large). Sans photo, la page montre les produits de la boutique.',
+  cover_hint:
+    'Grande photo en haut de la page boutique (paysage, au moins 1 600 px de large). Sans photo, la page montre les produits de la boutique.',
   city: 'Ville',
   district: 'Quartier',
   contact_name: 'Contact',
@@ -228,7 +229,8 @@ const en: typeof fr = {
   image_path: 'Product photo',
   avatar_path: 'Shop profile photo',
   cover_path: 'Cover photo',
-  cover_hint: 'Large photo at the top of the shop page (landscape, at least 1,600 px wide). Without one, the page shows the shop’s products.',
+  cover_hint:
+    'Large photo at the top of the shop page (landscape, at least 1,600 px wide). Without one, the page shows the shop’s products.',
   city: 'City',
   district: 'District',
   contact_name: 'Contact name',

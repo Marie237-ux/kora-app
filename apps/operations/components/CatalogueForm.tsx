@@ -20,7 +20,16 @@ export const blankDraft = (entity: CatalogueEntity): CatalogueDraft => {
         private_details: { contact_name: '', email: '', phone: '', address: '', legal_name: '' },
       };
     case 'shops':
-      return { name: '', slug: '', supplier_id: '', description: { ...name }, city: 'Douala', district: null, avatar_path: null, cover_path: null };
+      return {
+        name: '',
+        slug: '',
+        supplier_id: '',
+        description: { ...name },
+        city: 'Douala',
+        district: null,
+        avatar_path: null,
+        cover_path: null,
+      };
     case 'categories':
       return { name: { ...name }, slug: '', parent_id: null, attributes: [] };
     case 'products':
@@ -205,11 +214,19 @@ export function CatalogueForm({
           <div className="row">
             <label className="field">
               {c.city}
-              <input value={draft.city ?? ''} onChange={(e) => set('city', e.target.value)} maxLength={80} />
+              <input
+                value={draft.city ?? ''}
+                onChange={(e) => set('city', e.target.value)}
+                maxLength={80}
+              />
             </label>
             <label className="field">
               {c.district}
-              <input value={draft.district ?? ''} onChange={(e) => set('district', e.target.value || null)} maxLength={120} />
+              <input
+                value={draft.district ?? ''}
+                onChange={(e) => set('district', e.target.value || null)}
+                maxLength={120}
+              />
             </label>
           </div>
           <h3>{c.avatar_path}</h3>
@@ -363,18 +380,36 @@ export function CatalogueForm({
                 }}
               >
                 <option value="">{c.bulk_none}</option>
-                {(['carton', 'lot', 'boite', 'sac', 'palette'] as const).map((u) => <option key={u} value={u}>{c['bulk_' + u as keyof typeof c] as string}</option>)}
+                {(['carton', 'lot', 'boite', 'sac', 'palette'] as const).map((u) => (
+                  <option key={u} value={u}>
+                    {c[('bulk_' + u) as keyof typeof c] as string}
+                  </option>
+                ))}
               </select>
             </label>
             {draft.bulk_unit && (
               <>
                 <label className="field">
                   {c.bulk_unit_size}
-                  <input type="number" min={2} max={100000} required value={draft.bulk_unit_size ?? ''} onChange={(e) => set('bulk_unit_size', Number(e.target.value))} />
+                  <input
+                    type="number"
+                    min={2}
+                    max={100000}
+                    required
+                    value={draft.bulk_unit_size ?? ''}
+                    onChange={(e) => set('bulk_unit_size', Number(e.target.value))}
+                  />
                 </label>
                 <label className="field">
                   {c.bulk_min_units}
-                  <input type="number" min={1} max={100000} required value={draft.bulk_min_units ?? ''} onChange={(e) => set('bulk_min_units', Number(e.target.value))} />
+                  <input
+                    type="number"
+                    min={1}
+                    max={100000}
+                    required
+                    value={draft.bulk_min_units ?? ''}
+                    onChange={(e) => set('bulk_min_units', Number(e.target.value))}
+                  />
                 </label>
               </>
             )}

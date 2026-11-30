@@ -23,6 +23,19 @@ Trois applications partagent un même dépôt, comme l'exige le §2 du prompt : 
 | `tests`                    | Tests du contrat, des composants et des réponses HTTP                                 |
 | `references`               | Copies exactes des visuels et du logo fournis                                        |
 
+## Gestion : écrans dessinés et console générée
+
+La gestion (`apps/operations`) couvre toutes les opérations du contrat destinées à l'équipe, aux livreurs et aux fournisseurs. Le tableau de bord, le catalogue, le stock, les files de travail et la journée livreur sont des écrans dessinés ; tout le reste est rendu par une console générée depuis `docs/openapi.json` (listes, fiches, formulaires d'action, réglages), rangée en modules dans `apps/operations/components/console/modules.ts`.
+
+Après toute modification du contrat :
+
+```powershell
+npm.cmd run api:generate   # types du client
+npm.cmd run api:manifest   # manifeste des opérations de la gestion
+```
+
+Une opération absente de tous les modules n'apparaît nulle part : ajouter son préfixe au module concerné.
+
 ## Style du code
 
 Le code est formaté automatiquement, sans réglage à la main :

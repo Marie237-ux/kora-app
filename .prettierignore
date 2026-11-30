@@ -17,6 +17,7 @@ services/api/composer.lock
 package-lock.json
 packages/api-client/src/schema.ts
 docs/openapi.json
+apps/operations/components/console/manifest.json
 docs/preuves/
 *.tsbuildinfo
 next-env.d.ts

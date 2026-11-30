@@ -1,4 +1,5 @@
 import type { components } from './schema';
+export type Schemas = components['schemas'];
 export type Locale = components['schemas']['Locale'];
 export type Theme = components['schemas']['Theme'];
 export type Offer = components['schemas']['Offer'];

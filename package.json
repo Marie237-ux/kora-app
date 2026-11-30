@@ -27,7 +27,8 @@
     "db:stop": "node scripts/postgres.mjs stop",
     "test:csp": "node --test tests/csp.test.mjs",
     "format": "prettier --write . && php services/api/vendor/laravel/pint/builds/pint --config services/api/pint.json --quiet services/api",
-    "format:check": "prettier --check . \"!services/api/**/*.php\" && php services/api/vendor/laravel/pint/builds/pint --config services/api/pint.json --test services/api"
+    "format:check": "prettier --check . \"!services/api/**/*.php\" && php services/api/vendor/laravel/pint/builds/pint --config services/api/pint.json --test services/api",
+    "api:manifest": "node scripts/ops-manifest.mjs"
   },
   "devDependencies": {
     "@prettier/plugin-php": "0.25.0",
