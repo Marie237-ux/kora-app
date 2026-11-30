@@ -54,6 +54,7 @@ const [res, cms] = await Promise.all([
 // Header photo: the banner of the CMS page "shops" (back office → site pages → Our shops), like the catalogue.
 const headerBlock = cms.value.data.page?.blocks.find((b) => b.type === 'banner' && b.media_id);
 const headerImage = headerBlock?.media_id ? cms.value.data.media[headerBlock.media_id] ?? null : null;
+if (res.failed) return Astro.rewrite(home + '/indisponible');
 const shops = res.value.data;
 const meta = res.value.meta;
 const facets = meta.facets;
@@ -86,18 +87,39 @@ const countLabel = (n: number) => n + ' ' + (n > 1 ? c.shopsWord : c.shopWord);
 ---
 
 <Site locale={locale} title={c.ourShopsNav} active="shops">
-  <section class={'cat-hero shops-hero' + (headerImage ? ' has-photo' : '')}>
-    {headerImage && <img class="cat-photo" src={headerImage} alt="" decoding="async" fetchpriority="high" />}
-    <div class="wrap cat-hero-inner">
-      <div class="cat-hero-text">
-        <nav class="crumbs" aria-label={c.breadcrumb}>
-          <a href={home}>{c.home}</a><span aria-hidden="true">/</span><span aria-current="page">{c.ourShopsNav}</span>
-        </nav>
-        <h1>{q ? c.resultsFor + ' « ' + q + ' »' : c.ourShopsNav}</h1>
-        {!q && <p>{c.shopsIntro}</p>}
+  {headerImage ? (
+    <section class="cat-hero shops-hero has-photo big-hero">
+      <img class="cat-photo" src={headerImage} alt="" decoding="async" fetchpriority="high" />
+      <div class="wrap big-stage">
+        <p class="big-word" aria-hidden="true" style={'--n:' + (locale === 'fr' ? 9 : 5)}>{locale === 'fr' ? 'Boutiques' : 'Shops'}</p>
+        <div class="big-panel">
+          <div class="big-text">
+            <nav class="crumbs" aria-label={c.breadcrumb}>
+              <a href={home}>{c.home}</a><span aria-hidden="true">/</span><span aria-current="page">{c.ourShopsNav}</span>
+            </nav>
+            <h1>{q ? c.resultsFor + ' « ' + q + ' »' : c.ourShopsNav}</h1>
+          </div>
+          <form class="big-search" action={basePath} method="get" role="search">
+            {[...Astro.url.searchParams].filter(([k]) => k !== 'q' && k !== 'page').map(([k, v]) => <input type="hidden" name={k} value={v} />)}
+            <label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg><input type="search" name="q" value={q} placeholder={c.shopsSearch} aria-label={c.search} maxlength="80" /></label>
+            <button type="submit">{c.search}</button>
+          </form>
+        </div>
       </div>
-    </div>
-  </section>
+    </section>
+  ) : (
+    <section class="cat-hero shops-hero">
+      <div class="wrap cat-hero-inner">
+        <div class="cat-hero-text">
+          <nav class="crumbs" aria-label={c.breadcrumb}>
+            <a href={home}>{c.home}</a><span aria-hidden="true">/</span><span aria-current="page">{c.ourShopsNav}</span>
+          </nav>
+          <h1>{q ? c.resultsFor + ' « ' + q + ' »' : c.ourShopsNav}</h1>
+          {!q && <p>{c.shopsIntro}</p>}
+        </div>
+      </div>
+    </section>
+  )}
 
   <section class="wrap cat-body shops-layout" data-cat data-path={basePath} data-loading={c.updatingResults}>
     <aside class="cat-filters" aria-label={c.filters}>
@@ -109,11 +131,14 @@ const countLabel = (n: number) => n + ' ' + (n > 1 ? c.shopsWord : c.shopWord);
           <span class="fclose" aria-hidden="true"></span>
         </summary>
         <form id="cat-form" class="cat-form" action={basePath} method="get">
+          {/* With the big header, the search lives in its panel; the filters keep the current search. */}
+          {headerImage ? <input type="hidden" name="q" value={q} /> : (
           <div class="cat-search" role="search">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
             <label class="sr-only" for="shops-q">{c.search}</label>
             <input id="shops-q" type="search" name="q" value={q} placeholder={c.shopsSearch} maxlength="80" />
           </div>
+          )}
 
           <CityPicker locale={locale} myCity={myCity} onlyLocal={onlyLocal} counts={Object.fromEntries(facets.cities.map((o) => [o.value, o.count]))} unit={[c.shopWord, c.shopsWord]} />
 
@@ -175,14 +200,12 @@ const countLabel = (n: number) => n + ' ' + (n > 1 ? c.shopsWord : c.shopWord);
       <p class="cat-mcount"><strong>{meta.total}</strong> {meta.total > 1 ? c.shopsWord : c.shopWord}</p>
       {active.length > 0 && (
         <div class="cat-active">
-          {active.map((f) => <a href={f.href} aria-label={c.removeFilter + ' ' + f.label}>{f.label}<span aria-hidden="true">×</span></a>)}
+          {active.map((f) => <a href={f.href} aria-label={c.removeFilter + ' ' + f.label}>{f.label}<span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17" /></svg></span></a>)}
           <a class="cat-clear" href={basePath}>{c.resetFilters}</a>
         </div>
       )}
 
-      {res.failed ? (
-        <p class="notice error" role="alert">{c.dataUnavailable} <a href={Astro.url.pathname + Astro.url.search}>{c.retry}</a></p>
-      ) : shops.length ? (
+      {shops.length ? (
         <>
           <div class="shops-grid">
             {shops.map((s) => <ShopCard shop={s} locale={locale} myCity={myCity} />)}

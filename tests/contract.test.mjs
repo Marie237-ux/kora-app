@@ -104,6 +104,7 @@ test('Every stock and procurement route has a matching secured contract and retr
     'BalanceObservationsController',
     'FinancingsController',
     'OrderPreparationController',
+    'SiteStatusController',
   ];
   const routes = JSON.parse(result.stdout).filter((r) =>
     controllers.some((c) => r.action.includes('\\' + c + '@')),

@@ -1,0 +1,9 @@
+---
+/** Target of Astro.rewrite() when a page's essential data cannot be read: the visitor keeps the address they asked. */
+import ServerError from '../../components/ServerError.astro';
+import { localeOf } from '../../lib/server';
+const locale = localeOf(Astro.params.locale);
+if (!locale) return new Response(null, { status: 404 });
+---
+
+<ServerError locale={locale} />

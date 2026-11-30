@@ -31,6 +31,8 @@ const [hero, catalogue, categories, cms] = await Promise.all([
   safe(k.categories(), { data: [] }),
   safe(k.request<CmsPage>('/api/v1/content/pages/home'), { data: { page: null, media: {}, campaign: null } } as CmsPage),
 ]);
+// Without the scenes or the catalogue the home would be empty: the server error page instead, at the same address.
+if (hero.failed || catalogue.failed) return Astro.rewrite(home + '/indisponible');
 const offers = catalogue.value.data;
 const names = Object.fromEntries(categories.value.data.map((x) => [x.slug, x.name]));
 const local = (link?: string | null) => (link && link.startsWith('/') && !/^\/(fr|en)(\/|$)/.test(link) ? home + link : link || home + '/catalogue');
@@ -89,17 +91,9 @@ const shopCards = shopTiles.flatMap((t, i) => {
 });
 const [flashTitle = c.flashKicker, ...flashRest] = (campaign?.banner ?? '').split(/(?<=[.!?])\s+/);
 const flashText = flashRest.join(' ');
-const failed = [hero, catalogue].some((r) => r.failed);
 ---
 
 <Site locale={locale} title={c.home} active="home">
-  {failed && (
-    <div class="wrap">
-      <p class="notice error" role="alert" style="margin-top:16px">
-        {c.dataUnavailable} <a href={Astro.url.pathname} style="text-decoration:underline">{c.retry}</a>
-      </p>
-    </div>
-  )}
   <HeroStage client:load scenes={hero.value.data as any} locale={locale} />
 
   <section class="band" aria-label={c.trustTitle}>

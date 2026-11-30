@@ -1,0 +1,8 @@
+---
+/** Unexpected error while building a page (Astro renders this page instead), in the visitor's language. */
+import ServerError from '../components/ServerError.astro';
+import type { Locale } from '../lib/copy';
+const locale: Locale = Astro.url.pathname.startsWith('/en') ? 'en' : 'fr';
+---
+
+<ServerError locale={locale} code={500} />

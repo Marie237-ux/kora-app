@@ -70,6 +70,7 @@ return [
             'payables.settings',
             'system.read',
             'system.retry',
+            'system.maintenance',
             'content.read',
             'content.write',
             'content.publish',

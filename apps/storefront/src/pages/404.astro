@@ -1,36 +1,68 @@
 ---
 /**
- * Page not found: in the visitor's language (from the address), the photo hero of the CMS page "introuvable"
- * (the catalogue's photo when none is set), then on the home page's warm sheet a search field and the ways back.
+ * Page not found, in the visitor's language (from the address): the error screen with a search field and the useful
+ * links, then a few products from the catalogue so the visit can go on.
  */
 import Site from '../layouts/Site.astro';
-import PageHero from '../components/PageHero.astro';
-import { type Locale } from '../lib/copy';
-import { cmsPage } from '../lib/cms';
+import ErrorScreen from '../components/ErrorScreen.astro';
+import ProductCard from '../components/ProductCard.astro';
+import Rail from '../components/Rail.astro';
+import { copy, type Locale } from '../lib/copy';
+import { api, safe } from '../lib/server';
 const locale: Locale = Astro.url.pathname.startsWith('/en') ? 'en' : 'fr';
 const fr = locale === 'fr';
+const c = copy(locale);
+const home = '/' + locale;
 Astro.response.status = 404;
-const page = await cmsPage(locale, 'introuvable', 'catalogue');
+const empty = { data: [], meta: { page: 1, last_page: 1, total: 0, demo: false } };
+const [catalogue, categories] = await Promise.all([safe(api(locale).catalogue('?sort=name'), empty), safe(api(locale).categories(), { data: [] })]);
+const names = Object.fromEntries(categories.value.data.map((x) => [x.slug, x.name]));
+const seen = new Set<string>();
+const picks = catalogue.value.data.filter((o) => o.image && !seen.has(o.category) && seen.add(o.category)).slice(0, 8);
+const links = [
+  { href: home, label: fr ? 'Accueil' : 'Home' },
+  { href: home + '/catalogue', label: fr ? 'Le catalogue' : 'The catalogue' },
+  { href: home + '/shops', label: fr ? 'Nos boutiques' : 'Our shops' },
+  { href: home + '/help', label: fr ? 'Aide et contact' : 'Help and contact' },
+  { href: home + '/request-product', label: fr ? 'Demander un produit introuvable' : 'Request a product you cannot find' },
+];
 ---
 
 <Site locale={locale} title={fr ? 'Page introuvable' : 'Page not found'}>
-  <PageHero locale={locale} photo={page.photo} title={fr ? 'Page introuvable' : 'Page not found'} crumb="404" text={fr ? 'Le lien est peut-être ancien, ou le produit n’est plus en ligne.' : 'The link may be old, or the product is no longer online.'} />
-  <section class="featured sheet pg-sheet nf">
-    <div class="wrap">
-      <header class="featured-head">
-        <span class="kicker">404</span>
-        <h2>{fr ? 'Cherchez-le, ou demandez-le à l’équipe KORA' : 'Search for it, or ask the KORA team'}</h2>
-      </header>
-      <form class="nf-search" action={'/' + locale + '/catalogue'} method="get" role="search">
+  <ErrorScreen
+    title={fr ? 'Oups.' : 'Oops.'}
+    lead={fr ? 'Cette page s’est perdue en route.' : 'This page got lost on the way.'}
+    text={fr ? 'Le lien est peut-être ancien, ou le produit n’est plus en ligne.' : 'The link may be old, or the product is no longer online.'}
+    code={(fr ? 'Code d’erreur : ' : 'Error code: ') + '404'}
+    mark="404"
+  >
+    <form class="oops-search" action={home + '/catalogue'} method="get" role="search">
+      <label class="oops-field">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-        <input name="q" type="search" placeholder={fr ? 'Rechercher un produit, une boutique…' : 'Search a product, a shop…'} aria-label={fr ? 'Rechercher' : 'Search'} />
-        <button type="submit" class="btn btn-accent btn-small">{fr ? 'Rechercher' : 'Search'}</button>
-      </form>
-      <div class="nf-links">
-        <a class="btn btn-dark btn-small" href={'/' + locale}>{fr ? 'Retour à l’accueil' : 'Back to home'}</a>
-        <a class="btn btn-line btn-small" href={'/' + locale + '/catalogue'}>{fr ? 'Voir le catalogue' : 'See the catalogue'}</a>
-        <a class="nf-request" href={'/' + locale + '/request-product'}>{fr ? 'Demander un produit' : 'Request a product'} →</a>
+        <input name="q" type="search" placeholder={fr ? 'Un produit, une boutique…' : 'A product, a shop…'} aria-label={fr ? 'Rechercher' : 'Search'} />
+      </label>
+      <button type="submit" class="btn btn-dark">{fr ? 'Rechercher' : 'Search'}</button>
+    </form>
+    <p class="oops-help">{fr ? 'Ou repartez d’ici :' : 'Or start again from here:'}</p>
+    <ul class="oops-links">
+      {links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+    </ul>
+  </ErrorScreen>
+
+  {picks.length > 0 && (
+    <section class="featured sheet pg-sheet">
+      <div class="wrap">
+        <header class="featured-head">
+          <span class="kicker">{fr ? 'En attendant' : 'Meanwhile'}</span>
+          <h2>{fr ? 'Vous aimerez peut-être' : 'You might like'}</h2>
+        </header>
+        <Rail locale={locale} label={fr ? 'Vous aimerez peut-être' : 'You might like'}>
+          {picks.map((o) => (
+            <div role="listitem"><ProductCard offer={o as any} locale={locale} categoryName={names[o.category]} /></div>
+          ))}
+        </Rail>
+        <p class="featured-all"><a class="sec-link" href={home + '/catalogue'}>{c.allProducts} →</a></p>
       </div>
-    </div>
-  </section>
+    </section>
+  )}
 </Site>

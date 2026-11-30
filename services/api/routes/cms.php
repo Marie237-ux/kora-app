@@ -1,12 +1,15 @@
 <?php
 
 use App\Http\Controllers\CmsController;
+use App\Http\Controllers\SiteStatusController;
 use App\Http\Middleware\RequireRecentConfirmation;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
     // Public: site settings, pages, campaigns and legal conditions in force.
     Route::get('content/revision', [CmsController::class, 'revision'])->middleware('throttle:240,1');
+    // Asked by the storefront before each page; not throttled per visitor IP since the site server calls it.
+    Route::get('site/status', [SiteStatusController::class, 'show']);
     Route::get('content/contact', [CmsController::class, 'contact'])->middleware('throttle:240,1');
     Route::get('content/pages/{slug}', [CmsController::class, 'showPage'])
         ->where('slug', '[a-z0-9-]{1,120}')
@@ -17,6 +20,12 @@ Route::prefix('v1')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('account/legal/pending', [CmsController::class, 'pending']);
         Route::post('account/legal/acceptances', [CmsController::class, 'accept'])->middleware('throttle:30,1');
+
+        // Closing the whole storefront: owner right only.
+        Route::get('operations/site/maintenance', [SiteStatusController::class, 'manage'])
+            ->middleware('permission:system.maintenance');
+        Route::put('operations/site/maintenance', [SiteStatusController::class, 'update'])
+            ->middleware('permission:system.maintenance');
 
         Route::prefix('operations/cms')->group(function () {
             Route::get('preview/{token}', [CmsController::class, 'preview'])

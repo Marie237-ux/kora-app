@@ -8,6 +8,7 @@
  * "hero" slot (the shop profile); without, the header photo comes from the CMS page "catalogue".
  */
 import Site from '../layouts/Site.astro';
+import ServerError from './ServerError.astro';
 import ProductCard from './ProductCard.astro';
 import FilterChars from './FilterChars.astro';
 import CatalogueScript from './CatalogueScript.astro';
@@ -125,10 +126,33 @@ for (const v of shopsSel) active.push({ label: facets.shops.find((s) => s.value 
 for (const ch of chars) for (const v of ch.selected) active.push({ label: ch.label + ' : ' + (ch.options.find((o) => o.value === v)?.label ?? v), href: without('c_' + ch.key, v) });
 ---
 
+{list.failed ? <ServerError locale={locale} /> : (
 <Site locale={locale} title={pageTitle} active={shop ? 'shops' : 'catalogue'} query={shop ? '' : q}>
   {shop ? <slot name="hero" /> : (
-  <section class={'cat-hero' + (headerImage ? ' has-photo' : '')}>
-    {headerImage && <img class="cat-photo" src={headerImage} alt="" decoding="async" fetchpriority="high" />}
+  headerImage ? (
+  <section class="cat-hero has-photo big-hero">
+    <img class="cat-photo" src={headerImage} alt="" decoding="async" fetchpriority="high" />
+    <div class="wrap big-stage">
+      <p class="big-word" aria-hidden="true" style={'--n:' + (currentAisle?.name ?? c.catalogue).length}>{currentAisle?.name ?? c.catalogue}</p>
+      <div class="big-panel">
+        <div class="big-text">
+          <nav class="crumbs" aria-label={c.breadcrumb}>
+            <a href={home}>{c.home}</a><span aria-hidden="true">/</span>
+            {currentAisle || q ? <a href={home + '/catalogue'}>{c.catalogue}</a> : <span aria-current="page">{c.catalogue}</span>}
+            {currentAisle && (<><span aria-hidden="true">/</span><span aria-current="page">{currentAisle.name}</span></>)}
+          </nav>
+          <h1>{title}</h1>
+        </div>
+        <form class="big-search" action={basePath} method="get" role="search">
+          {[...Astro.url.searchParams].filter(([k]) => k !== 'q' && k !== 'page').map(([k, v]) => <input type="hidden" name={k} value={v} />)}
+          <label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg><input type="search" name="q" value={q} placeholder={c.searchPlaceholder} aria-label={c.search} maxlength="150" /></label>
+          <button type="submit">{c.search}</button>
+        </form>
+      </div>
+    </div>
+  </section>
+  ) : (
+  <section class="cat-hero">
     <div class="wrap cat-hero-inner">
       <div class="cat-hero-text">
         <nav class="crumbs" aria-label={c.breadcrumb}>
@@ -141,6 +165,7 @@ for (const ch of chars) for (const v of ch.selected) active.push({ label: ch.lab
       </div>
     </div>
   </section>
+  )
   )}
 
   <section class="wrap cat-body" data-cat data-path={basePath} data-loading={c.updatingResults}>
@@ -155,11 +180,14 @@ for (const ch of chars) for (const v of ch.selected) active.push({ label: ch.lab
         <form id="cat-form" class="cat-form" action={basePath} method="get">
           {category && <input type="hidden" name="category" value={category} />}
 
+          {/* With the big header or a shop profile, the search lives up top; the filters keep the current search. */}
+          {shop || headerImage ? <input type="hidden" name="q" value={q} /> : (
           <div class="cat-search" role="search">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
             <label class="sr-only" for="cat-q">{c.search}</label>
             <input id="cat-q" type="search" name="q" value={q} placeholder={c.searchPlaceholder} maxlength="150" />
           </div>
+          )}
 
           {focused && chars.length > 0 && (
             <p class="ffor">{c.filtersFor} <strong>{q ? '« ' + q + ' »' : currentAisle?.name}</strong></p>
@@ -229,6 +257,13 @@ for (const ch of chars) for (const v of ch.selected) active.push({ label: ch.lab
     <div class="cat-main" id="cat-results">
       <div class="cat-bar">
         <p><strong>{meta.total}</strong> {meta.total > 1 ? c.productsCount : c.productOne}</p>
+        {shop && (
+          <form class="big-search cat-bar-search" action={basePath} method="get" role="search">
+            {[...Astro.url.searchParams].filter(([k]) => k !== 'q' && k !== 'page').map(([k, v]) => <input type="hidden" name={k} value={v} />)}
+            <label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg><input type="search" name="q" value={q} placeholder={(locale === 'fr' ? 'Rechercher chez ' : 'Search ') + shop.name + '…'} aria-label={c.search} maxlength="150" /></label>
+            <button type="submit">{c.search}</button>
+          </form>
+        )}
         <div class="cat-bar-tools">
           <button type="button" class="cat-ftoggle" data-open-filters aria-controls="cat-form">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>
@@ -252,14 +287,12 @@ for (const ch of chars) for (const v of ch.selected) active.push({ label: ch.lab
       <p class="cat-mcount"><strong>{meta.total}</strong> {meta.total > 1 ? c.productsCount : c.productOne}</p>
       {active.length > 0 && (
         <div class="cat-active">
-          {active.map((f) => <a href={f.href} aria-label={c.removeFilter + ' ' + f.label}>{f.label}<span aria-hidden="true">×</span></a>)}
+          {active.map((f) => <a href={f.href} aria-label={c.removeFilter + ' ' + f.label}>{f.label}<span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17" /></svg></span></a>)}
           <a class="cat-clear" href={basePath}>{c.resetFilters}</a>
         </div>
       )}
 
-      {list.failed ? (
-        <p class="notice error" role="alert">{c.dataUnavailable} <a href={Astro.url.pathname + Astro.url.search}>{c.retry}</a></p>
-      ) : offers.length ? (
+      {offers.length ? (
         <>
           <div class="cat-grid">
             {offers.map((o) => <ProductCard offer={o as any} locale={locale} categoryName={names[o.category]} myCity={myCity} />)}
@@ -296,3 +329,4 @@ for (const ch of chars) for (const v of ch.selected) active.push({ label: ch.lab
 
   <CatalogueScript />
 </Site>
+)}

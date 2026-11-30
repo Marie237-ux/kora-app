@@ -68,6 +68,7 @@ const [res, cms] = await Promise.all([
   safe(k.request<Res>('/api/v1/boards/public?' + query.toString()), empty),
   safe(k.request<CmsPage>('/api/v1/content/pages/inspirations'), { data: { page: null, media: {} } } as CmsPage),
 ]);
+if (res.failed) return Astro.rewrite(home + '/indisponible');
 const boards = res.value.data;
 const meta = res.value.meta;
 const facets = meta.facets;
@@ -112,18 +113,39 @@ const pct = (v: number) => (pmax > pmin ? Math.round(((v - pmin) / (pmax - pmin)
 ---
 
 <Site locale={locale} title={c.inspirations} active="inspirations">
-  <section class={'cat-hero insp-hero' + (headerImage ? ' has-photo' : '')}>
-    {headerImage && <img class="cat-photo" src={headerImage} alt="" decoding="async" fetchpriority="high" />}
-    <div class="wrap cat-hero-inner">
-      <div class="cat-hero-text">
-        <nav class="crumbs" aria-label={c.breadcrumb}>
-          <a href={home}>{c.home}</a><span aria-hidden="true">/</span><span aria-current="page">{c.inspirations}</span>
-        </nav>
-        <h1>{q ? c.resultsFor + ' « ' + q + ' »' : c.inspirations}</h1>
-        {!q && <p>{c.inspIntro}</p>}
+  {headerImage ? (
+    <section class="cat-hero insp-hero has-photo big-hero">
+      <img class="cat-photo" src={headerImage} alt="" decoding="async" fetchpriority="high" />
+      <div class="wrap big-stage">
+        <p class="big-word" aria-hidden="true" style={'--n:' + c.inspirations.length}>{c.inspirations}</p>
+        <div class="big-panel">
+          <div class="big-text">
+            <nav class="crumbs" aria-label={c.breadcrumb}>
+              <a href={home}>{c.home}</a><span aria-hidden="true">/</span><span aria-current="page">{c.inspirations}</span>
+            </nav>
+            <h1>{q ? c.resultsFor + ' « ' + q + ' »' : c.inspirations}</h1>
+          </div>
+          <form class="big-search" action={basePath} method="get" role="search">
+            {[...Astro.url.searchParams].filter(([k]) => k !== 'q' && k !== 'page').map(([k, v]) => <input type="hidden" name={k} value={v} />)}
+            <label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg><input type="search" name="q" value={q} placeholder={c.inspSearch} aria-label={c.search} maxlength="80" /></label>
+            <button type="submit">{c.search}</button>
+          </form>
+        </div>
       </div>
-    </div>
-  </section>
+    </section>
+  ) : (
+    <section class="cat-hero insp-hero">
+      <div class="wrap cat-hero-inner">
+        <div class="cat-hero-text">
+          <nav class="crumbs" aria-label={c.breadcrumb}>
+            <a href={home}>{c.home}</a><span aria-hidden="true">/</span><span aria-current="page">{c.inspirations}</span>
+          </nav>
+          <h1>{q ? c.resultsFor + ' « ' + q + ' »' : c.inspirations}</h1>
+          {!q && <p>{c.inspIntro}</p>}
+        </div>
+      </div>
+    </section>
+  )}
 
   <section class="wrap cat-body shops-layout" data-cat data-path={basePath} data-loading={c.updatingResults}>
     <aside class="cat-filters" aria-label={c.filters}>
@@ -135,11 +157,14 @@ const pct = (v: number) => (pmax > pmin ? Math.round(((v - pmin) / (pmax - pmin)
           <span class="fclose" aria-hidden="true"></span>
         </summary>
         <form id="cat-form" class="cat-form" action={basePath} method="get">
+          {/* With the big header, the search lives in its panel; the filters keep the current search. */}
+          {headerImage ? <input type="hidden" name="q" value={q} /> : (
           <div class="cat-search" role="search">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
             <label class="sr-only" for="insp-q">{c.search}</label>
             <input id="insp-q" type="search" name="q" value={q} placeholder={c.inspSearch} maxlength="80" />
           </div>
+          )}
 
           <CityPicker locale={locale} myCity={myCity} onlyLocal={onlyLocal} counts={Object.fromEntries(facets.cities.map((o) => [o.value, o.count]))} unit={[c.boardWord, c.boardsWord]} />
 
@@ -229,14 +254,12 @@ const pct = (v: number) => (pmax > pmin ? Math.round(((v - pmin) / (pmax - pmin)
       <p class="cat-mcount"><strong>{meta.total}</strong> {meta.total > 1 ? c.boardsWord : c.boardWord}</p>
       {active.length > 0 && (
         <div class="cat-active">
-          {active.map((f) => <a href={f.href} aria-label={c.removeFilter + ' ' + f.label}>{f.label}<span aria-hidden="true">×</span></a>)}
+          {active.map((f) => <a href={f.href} aria-label={c.removeFilter + ' ' + f.label}>{f.label}<span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17" /></svg></span></a>)}
           <a class="cat-clear" href={basePath}>{c.resetFilters}</a>
         </div>
       )}
 
-      {res.failed ? (
-        <p class="notice error" role="alert">{c.dataUnavailable} <a href={Astro.url.pathname + Astro.url.search}>{c.retry}</a></p>
-      ) : boards.length ? (
+      {boards.length ? (
         <div class="bdl">{boards.map((b) => <BoardCard board={b} locale={locale} />)}</div>
       ) : (
         <div class="cat-empty">

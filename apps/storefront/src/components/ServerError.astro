@@ -1,0 +1,40 @@
+---
+/**
+ * Whole page shown when the site cannot answer: 503 when the API does not respond (a page's essential data is
+ * missing), 500 for an unexpected error. The address stays the same, so "Try again" simply reloads it.
+ */
+import Site from '../layouts/Site.astro';
+import ErrorScreen from './ErrorScreen.astro';
+import type { Locale } from '../lib/copy';
+interface Props {
+  locale: Locale;
+  code?: 500 | 503;
+}
+const { locale, code = 503 } = Astro.props;
+const fr = locale === 'fr';
+const home = '/' + locale;
+Astro.response.status = code;
+Astro.response.headers.set('Cache-Control', 'no-store');
+if (code === 503) Astro.response.headers.set('Retry-After', '60');
+---
+
+<Site locale={locale} title={fr ? 'Service indisponible' : 'Service unavailable'}>
+  <ErrorScreen
+    title={fr ? 'Oups.' : 'Oops.'}
+    lead={fr ? 'Un souci de notre côté.' : 'Something went wrong on our side.'}
+    text={fr
+      ? 'Le service ne répond pas pour le moment. Votre panier et vos commandes sont en sécurité : réessayez dans un instant.'
+      : 'The service is not responding right now. Your cart and your orders are safe: please try again in a moment.'}
+    code={(fr ? 'Code d’erreur : ' : 'Error code: ') + code}
+    mark={String(code)}
+  >
+    <div class="oops-actions">
+      <a class="btn btn-dark btn-small" href="">{fr ? 'Réessayer' : 'Try again'}</a>
+      <a class="btn btn-line btn-small" href={home}>{fr ? 'Retour à l’accueil' : 'Back to home'}</a>
+    </div>
+    <p class="oops-help">{fr ? 'Le problème continue ?' : 'Still not working?'}</p>
+    <ul class="oops-links">
+      <li><a href={home + '/help'}>{fr ? 'Aide et contact' : 'Help and contact'}</a></li>
+    </ul>
+  </ErrorScreen>
+</Site>

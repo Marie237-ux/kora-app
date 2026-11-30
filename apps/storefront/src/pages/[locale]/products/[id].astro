@@ -35,6 +35,7 @@ try {
   if (e instanceof ApiError && e.status === 404) return new Response(null, { status: 404 });
   failed = true;
 }
+if (failed) return Astro.rewrite(home + '/indisponible');
 
 type Review = { id: string; author: string; avatar?: string | null; verified_purchase: boolean; rating: number; title: string | null; body: string; photos: string[]; reply: string | null; created_at: string };
 type Reviews = { summary: { count: number; average: number | null; ratings: Record<string, number> }; reviews: Review[] };
@@ -457,7 +458,7 @@ const L = fr
     </section>
   ) : (
     <>
-      <section class={'cat-hero pdp-hero' + (heroImage ? ' has-photo' : '')}>
+      <section class={'cat-hero pdp-hero pdp-cutout' + (heroImage ? ' has-photo' : '')}>
         {heroImage && <img class="cat-photo" src={heroImage} alt="" decoding="async" />}
         <div class="wrap cat-hero-inner">
           <div class="cat-hero-text">
@@ -929,10 +930,34 @@ const L = fr
       try { return JSON.parse(document.getElementById('pdp-variants')?.textContent || '[]'); } catch { return []; }
     };
     let ctrl: AbortController | null = null;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let swap = 0;
+    // Changing colour: the photo slides out, the new one (already decoded) slides in from the side of the chosen
+    // variant; the price gives a small bounce.
+    async function swapPhoto(img: HTMLImageElement, v: V, dir: number) {
+      if (!v.image) return;
+      const id = ++swap;
+      if (still || !img.animate) { img.src = v.image; img.alt = v.label; return; }
+      const next = new Image();
+      next.src = v.image;
+      const ready = next.decode().catch(() => {});
+      const ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
+      await img.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-28 * dir}px) scale(0.94)` }], { duration: 170, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {});
+      await ready;
+      if (id !== swap) return;
+      img.src = v.image;
+      img.alt = v.label;
+      img.animate([{ opacity: 0, transform: `translateX(${36 * dir}px) scale(0.94) rotate(${2 * dir}deg)` }, { opacity: 1, transform: 'none' }], { duration: 460, easing: ease, fill: 'forwards' });
+    }
+    function bounce(el: HTMLElement | null) {
+      if (el && !still && el.animate) el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }], { duration: 360, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' });
+    }
     function apply(v: V, list: V[]) {
       const q = <T extends Element>(sel: string) => document.querySelector<T>(sel);
       const img = q<HTMLImageElement>('.pdp-photo img');
-      if (img && v.image) { img.src = v.image; img.alt = v.label; }
+      const from = list.findIndex((x) => x.href === location.pathname);
+      const to = list.findIndex((x) => x.id === v.id);
+      if (img) swapPhoto(img, v, from < 0 || to >= from ? 1 : -1);
       const off = q<HTMLElement>('.pdp-photo .pdp-off');
       if (off) { off.hidden = v.off <= 0; off.textContent = '−' + v.off + ' %'; }
       document.querySelectorAll<HTMLAnchorElement>('a[data-variant]:not(.pdp-arrow)').forEach((a) => {
@@ -942,7 +967,7 @@ const L = fr
       const label = q<HTMLElement>('.pdp-opt > p strong');
       if (label) label.textContent = v.label;
       const price = q<HTMLElement>('.pdp-prices strong');
-      if (price) price.textContent = v.price;
+      if (price) { price.textContent = v.price; bounce(price); }
       const was = q<HTMLElement>('.pdp-prices s');
       if (was) { was.hidden = !v.was; was.querySelector('[data-was]')!.textContent = v.was ?? ''; }
       const pct = q<HTMLElement>('.pdp-prices em');

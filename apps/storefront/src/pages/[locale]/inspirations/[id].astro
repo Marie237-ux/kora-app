@@ -43,6 +43,7 @@ const aisles = Object.entries(live.reduce<Record<string, number>>((m, p) => ((m[
   .sort((a, b) => b[1] - a[1])
   .map(([slug, n]) => ({ slug, n, name: names[slug] ?? slug }));
 const shops = [...new Set(live.map((p) => p.offer!.shop.name))];
+const shopCounts = shops.map((name) => ({ name, n: live.filter((p) => p.offer!.shop.name === name).length }));
 // Header gallery: the board's cover photo, then the first image of every pinned product (never a product's other
 // photos — one product can have twenty). Arrows and swipe scroll the strip; a thumbnail shows that image large.
 const gallery = [
@@ -115,60 +116,84 @@ const first = gallery[0] ?? null;
 
   <section class="wrap bd-body" data-board>
     {live.length > 0 && (
-      <div class="bd-tools">
-        <label class="bd-search">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-          <span class="sr-only">{c.searchInBoard}</span>
-          <input type="search" placeholder={c.searchInBoard} autocomplete="off" data-bd-q />
-        </label>
-        <label class="cat-select bd-sort"><span>{c.sortBy}</span>
-          <select data-bd-sort>
-            <option value="board">{c.sortBoardOrder}</option>
-            <option value="price_asc">{c.sortPriceAsc}</option>
-            <option value="price_desc">{c.sortPriceDesc}</option>
-            <option value="name">{c.sortName}</option>
-          </select>
-        </label>
-        {aisles.length > 1 && (
-          <div class="bd-chips" role="group" aria-label={c.categories}>
-            <button type="button" aria-pressed="true" data-bd-aisle="">{c.allCategories} <small>{live.length}</small></button>
-            {aisles.map((a) => <button type="button" aria-pressed="false" data-bd-aisle={a.slug}>{a.name} <small>{a.n}</small></button>)}
+      <div class="cat-body bd-cat">
+        <aside class="cat-filters" aria-label={c.filters}>
+          <details open data-bd-filters>
+            <summary><span>{c.filters}</span><span class="fclose" aria-hidden="true"></span></summary>
+            <div class="cat-form">
+              <div class="cat-search" role="search">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+                <label class="sr-only" for="bd-q">{c.searchInBoard}</label>
+                <input id="bd-q" type="search" placeholder={c.searchInBoard} autocomplete="off" data-bd-q />
+              </div>
+              {aisles.length > 1 && (
+                <details class="fgroup" open>
+                  <summary>{c.categories}</summary>
+                  <div class="fpills" role="group" aria-label={c.categories}>
+                    <button type="button" aria-pressed="true" data-bd-aisle="">{c.allCategories} <small>{live.length}</small></button>
+                    {aisles.map((a) => <button type="button" aria-pressed="false" data-bd-aisle={a.slug}>{a.name} <small>{a.n}</small></button>)}
+                  </div>
+                </details>
+              )}
+              {shopCounts.length > 1 && (
+                <details class="fgroup" open>
+                  <summary>{c.shops}</summary>
+                  <div class="fchips">{shopCounts.map((x) => <label><input type="checkbox" value={x.name} data-bd-shop /><span>{x.name}<small>{x.n}</small></span></label>)}</div>
+                </details>
+              )}
+            </div>
+          </details>
+        </aside>
+        <div class="cat-main">
+          <div class="cat-bar">
+            <p data-bd-count data-of={c.ofWord} data-shown={c.shownWord}><strong>{live.length}</strong> {c.productsCount}</p>
+            <div class="cat-bar-tools">
+              <button type="button" class="cat-ftoggle" data-bd-open-filters>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>
+                {c.filters}
+              </button>
+              <label class="cat-select"><span>{c.sortBy}</span>
+                <select data-bd-sort>
+                  <option value="board">{c.sortBoardOrder}</option>
+                  <option value="price_asc">{c.sortPriceAsc}</option>
+                  <option value="price_desc">{c.sortPriceDesc}</option>
+                  <option value="name">{c.sortName}</option>
+                </select>
+              </label>
+            </div>
           </div>
-        )}
-        <div class="bd-selbar">
-          <p data-bd-count data-of={c.ofWord} data-shown={c.shownWord}><strong>{live.length}</strong> {c.productsCount}</p>
-          <div class="bd-seg" role="group" aria-label={c.inMySelection}>
+          <div class="bd-selbar">
+            <div class="bd-seg" role="group" aria-label={c.inMySelection}>
             <button type="button" data-bd-all><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m8 12.5 3 3 5-6" /></svg>{c.selectAll}</button>
             <button type="button" data-bd-none><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /></svg>{c.selectNone}</button>
           </div>
+          </div>
+            <div class="bd-grid" data-bd-grid>
+              {live.map((p, i) => {
+                const o = p.offer!;
+                const changed = p.price_at_save.amount > 0 && p.price_at_save.amount !== o.price.amount;
+                const text = [o.name, o.shop.name, names[o.category] ?? '', o.shop.city ?? ''].join(' ');
+                return (
+                  <div class="bd-pin" data-pin={o.id} data-aisle={o.category} data-shop={o.shop.name} data-text={text} data-price={o.price.amount * qty(p)} data-unit={o.price.amount} data-qty={qty(p)} data-name={o.name} data-order={i}>
+                    <label class="bd-check" title={c.inMySelection}>
+                      <input type="checkbox" checked data-pick />
+                      <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9" /></svg></span>
+                      <span class="sr-only">{c.inMySelection} — {o.name}</span>
+                    </label>
+                    <ProductCard offer={o} locale={locale} categoryName={names[o.category]} />
+                    {(changed || p.caption || qty(p) > 1) && (
+                      <p class="bd-pin-note">{qty(p) > 1 && <span>× {qty(p)}</span>}{changed && <span class={o.price.amount < p.price_at_save.amount ? 'down' : 'up'}>{(o.price.amount < p.price_at_save.amount ? c.cheaperSincePin : c.dearerSincePin).replace('{n}', money(Math.abs(p.price_at_save.amount - o.price.amount), locale))}</span>}{p.caption && <span>« {p.caption} »</span>}</p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+          <p class="bd-empty" data-bd-empty hidden>{c.boardNoMatch}</p>
+          <nav class="cat-pages bd-pages" aria-label={c.page} data-bd-pages data-prev={c.previousPage} data-next={c.nextPage} data-label={c.page} hidden></nav>
         </div>
       </div>
     )}
-
-    {live.length > 0 && (
-      <div class="bd-grid" data-bd-grid>
-        {live.map((p, i) => {
-          const o = p.offer!;
-          const changed = p.price_at_save.amount > 0 && p.price_at_save.amount !== o.price.amount;
-          const text = [o.name, o.shop.name, names[o.category] ?? '', o.shop.city ?? ''].join(' ');
-          return (
-            <div class="bd-pin" data-pin={o.id} data-aisle={o.category} data-text={text} data-price={o.price.amount * qty(p)} data-unit={o.price.amount} data-qty={qty(p)} data-name={o.name} data-order={i}>
-              <label class="bd-check" title={c.inMySelection}>
-                <input type="checkbox" checked data-pick />
-                <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9" /></svg></span>
-                <span class="sr-only">{c.inMySelection} — {o.name}</span>
-              </label>
-              <ProductCard offer={o} locale={locale} categoryName={names[o.category]} />
-              {(changed || p.caption || qty(p) > 1) && (
-                <p class="bd-pin-note">{qty(p) > 1 && <span>× {qty(p)}</span>}{changed && <span class={o.price.amount < p.price_at_save.amount ? 'down' : 'up'}>{(o.price.amount < p.price_at_save.amount ? c.cheaperSincePin : c.dearerSincePin).replace('{n}', money(Math.abs(p.price_at_save.amount - o.price.amount), locale))}</span>}{p.caption && <span>« {p.caption} »</span>}</p>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    )}
-    <p class="bd-empty" data-bd-empty hidden>{c.boardNoMatch}</p>
-    <nav class="cat-pages bd-pages" aria-label={c.page} data-bd-pages data-prev={c.previousPage} data-next={c.nextPage} data-label={c.page} hidden></nav>
 
     {gone.length > 0 && (
       <div class="pin-gone-box">
@@ -189,7 +214,11 @@ const first = gallery[0] ?? null;
   {live.length > 0 && (
     <div class="pick-bar" data-pick-bar>
       <div class="pick-bar-in">
-        <p><strong data-pick-count>{live.length}</strong>/<span>{live.length}</span> · <b data-pick-total>{money(live.reduce((t, p) => t + p.offer!.price.amount * qty(p), 0), locale)}</b></p>
+        <span class="pick-stack" aria-hidden="true">
+          {live.filter((p) => p.offer!.image).map((p, i) => <img src={p.offer!.image!} alt="" loading="lazy" data-pick-thumb={p.offer!.id} hidden={i >= 4} />)}
+          <span class="pick-more" data-pick-more hidden={live.filter((p) => p.offer!.image).length <= 4}>+{live.filter((p) => p.offer!.image).length - 4}</span>
+        </span>
+        <p class="pick-info"><span><strong data-pick-count>{live.length}</strong> {c.ofWord} {live.length} {c.productsCount}</span><b data-pick-total>{money(live.reduce((t, p) => t + p.offer!.price.amount * qty(p), 0), locale)}</b></p>
         <button type="button" class="btn btn-accent" data-pick-add data-busy={c.adding} data-done={c.addedSelection} data-fail={c.addFailed}><span class="lg">{c.addSelection}</span><span class="sm">{c.addToCartShort}</span></button>
       </div>
     </div>
@@ -275,15 +304,26 @@ const first = gallery[0] ?? null;
       document.querySelector('[data-pick-total]')!.textContent = money(total, locale);
       document.querySelectorAll<HTMLButtonElement>('[data-pick-add]').forEach((b) => (b.disabled = sel.length === 0));
       all().forEach((p) => p.classList.toggle('off', !box(p).checked));
+      // Selection bar: the photos of the picked products (four at most, then "+N").
+      const ids = new Set(sel.map((p) => p.dataset.pin));
+      let n = 0;
+      document.querySelectorAll<HTMLImageElement>('[data-pick-thumb]').forEach((img) => {
+        const on = ids.has(img.dataset.pickThumb);
+        img.hidden = !on || n >= 4;
+        if (on) n++;
+      });
+      const more = document.querySelector<HTMLElement>('[data-pick-more]');
+      if (more) { more.hidden = n <= 4; more.textContent = '+' + (n - 4); }
     }
     // Search, aisle and sort: instant, in the page (a board holds at most a few hundred products).
     function apply() {
       const q = norm(document.querySelector<HTMLInputElement>('[data-bd-q]')?.value.trim() ?? '');
       const grid = document.querySelector<HTMLElement>('[data-bd-grid]');
       if (!grid) return;
+      const shopsOn = [...document.querySelectorAll<HTMLInputElement>('[data-bd-shop]:checked')].map((x) => x.value);
       let shown = 0;
       for (const p of all()) {
-        const on = (!aisle || p.dataset.aisle === aisle) && (!q || norm(p.dataset.text ?? '').includes(q));
+        const on = (!aisle || p.dataset.aisle === aisle) && (!shopsOn.length || shopsOn.includes(p.dataset.shop ?? '')) && (!q || norm(p.dataset.text ?? '').includes(q));
         p.dataset.match = on ? '1' : '';
         if (on) shown++;
       }
@@ -320,7 +360,7 @@ const first = gallery[0] ?? null;
     document.addEventListener('input', (e) => (e.target as HTMLElement).matches('[data-bd-q]') && apply());
     document.addEventListener('change', (e) => {
       const t = e.target as HTMLElement;
-      if (t.matches('[data-bd-sort]')) apply();
+      if (t.matches('[data-bd-sort], [data-bd-shop]')) apply();
       if (t.matches('[data-pick]')) refresh();
     });
     document.addEventListener('click', async (e) => {
@@ -397,3 +437,14 @@ const first = gallery[0] ?? null;
     refresh();
   </script>
 </Site>
+
+<script>
+  // Phone: the filters are a bottom sheet, closed at first, opened by the "Filters" button, closed by the backdrop.
+  const panel = document.querySelector<HTMLDetailsElement>('[data-bd-filters]');
+  if (panel) {
+    const phone = matchMedia('(max-width: 760px)');
+    if (phone.matches) panel.open = false;
+    document.querySelector('[data-bd-open-filters]')?.addEventListener('click', () => (panel.open = true));
+    panel.parentElement!.addEventListener('click', (e) => { if (e.target === panel.parentElement) panel.open = false; });
+  }
+</script>

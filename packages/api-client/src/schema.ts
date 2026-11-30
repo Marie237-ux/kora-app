@@ -9932,6 +9932,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/site/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * État public du site (maintenance)
+         * @description Lu par la boutique avant chaque page. En maintenance, la boutique affiche sa page de maintenance (503), sauf pour un membre de l’équipe connecté (bypass). Message dans la langue X-Kora-Locale.
+         */
+        get: operations["get_api_v1_site_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/site/maintenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Interrupteur de maintenance de la boutique
+         * @description Permission serveur : system.maintenance (propriétaire). Session avec MFA obligatoire.
+         */
+        get: operations["get_operations_site_maintenance"];
+        /**
+         * Ouvrir ou fermer la boutique
+         * @description Effet immédiat ; chaque bascule est gardée avec son auteur. Le retour prévu doit être dans le futur. Permission serveur : system.maintenance. Session avec MFA obligatoire.
+         */
+        put: operations["put_operations_site_maintenance"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -16487,6 +16531,18 @@ export interface components {
                     count: number;
                 }[];
             }[];
+        };
+        SiteMaintenance: {
+            maintenance: boolean;
+            message: {
+                fr: string;
+                en: string;
+            };
+            /** @description Retour prévu, affiché aux visiteurs. */
+            until: string | null;
+            version: number;
+            updated_by: string | null;
+            updated_at: string | null;
         };
     };
     responses: {
@@ -51669,6 +51725,135 @@ export interface operations {
                 content?: never;
             };
             /** @description Réaction inconnue */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_api_v1_site_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description État */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            maintenance: boolean;
+                            message: string | null;
+                            until: string | null;
+                            /** @description Vrai pour un membre de l’équipe connecté pendant une maintenance. */
+                            bypass: boolean;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    get_operations_site_maintenance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Succès */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SiteMaintenance"];
+                    };
+                };
+            };
+            /** @description Session requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permission et MFA requis */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    put_operations_site_maintenance: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID propre à cette action. Rejouer la même clé et le même contenu effectif renvoie le résultat original ; un contenu différent est rejeté (409). */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    maintenance: boolean;
+                    message: {
+                        fr?: string | null;
+                        en?: string | null;
+                    };
+                    until?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Succès */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SiteMaintenance"];
+                    };
+                };
+            };
+            /** @description Session requise */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permission et MFA requis */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Version modifiée, recharger avant de réessayer */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation refusée */
             422: {
                 headers: {
                     [name: string]: unknown;

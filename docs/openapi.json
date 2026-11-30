@@ -68372,6 +68372,234 @@
           }
         }
       }
+    },
+    "/api/v1/site/status": {
+      "get": {
+        "operationId": "get_api_v1_site_status",
+        "tags": [
+          "Content"
+        ],
+        "summary": "État public du site (maintenance)",
+        "description": "Lu par la boutique avant chaque page. En maintenance, la boutique affiche sa page de maintenance (503), sauf pour un membre de l’équipe connecté (bypass). Message dans la langue X-Kora-Locale.",
+        "responses": {
+          "200": {
+            "description": "État",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "maintenance",
+                        "message",
+                        "until",
+                        "bypass"
+                      ],
+                      "properties": {
+                        "maintenance": {
+                          "type": "boolean"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "until": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "bypass": {
+                          "type": "boolean",
+                          "description": "Vrai pour un membre de l’équipe connecté pendant une maintenance."
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operations/site/maintenance": {
+      "get": {
+        "operationId": "get_operations_site_maintenance",
+        "tags": [
+          "CMS"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [],
+        "x-permission": "system.maintenance",
+        "summary": "Interrupteur de maintenance de la boutique",
+        "description": "Permission serveur : system.maintenance (propriétaire). Session avec MFA obligatoire.",
+        "responses": {
+          "200": {
+            "description": "Succès",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SiteMaintenance"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session requise"
+          },
+          "403": {
+            "description": "Permission et MFA requis"
+          }
+        }
+      },
+      "put": {
+        "operationId": "put_operations_site_maintenance",
+        "tags": [
+          "CMS"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "x-permission": "system.maintenance",
+        "summary": "Ouvrir ou fermer la boutique",
+        "description": "Effet immédiat ; chaque bascule est gardée avec son auteur. Le retour prévu doit être dans le futur. Permission serveur : system.maintenance. Session avec MFA obligatoire.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "version",
+                  "maintenance",
+                  "message"
+                ],
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "maintenance": {
+                    "type": "boolean"
+                  },
+                  "message": {
+                    "type": "object",
+                    "properties": {
+                      "fr": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 280
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "en": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 280
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "until": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Succès",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SiteMaintenance"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session requise"
+          },
+          "403": {
+            "description": "Permission et MFA requis"
+          },
+          "409": {
+            "description": "Version modifiée, recharger avant de réessayer"
+          },
+          "422": {
+            "description": "Validation refusée"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -99244,6 +99472,77 @@
           "categories",
           "characteristics"
         ],
+        "additionalProperties": false
+      },
+      "SiteMaintenance": {
+        "type": "object",
+        "required": [
+          "maintenance",
+          "message",
+          "until",
+          "version",
+          "updated_by",
+          "updated_at"
+        ],
+        "properties": {
+          "maintenance": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "object",
+            "required": [
+              "fr",
+              "en"
+            ],
+            "properties": {
+              "fr": {
+                "type": "string",
+                "maxLength": 280
+              },
+              "en": {
+                "type": "string",
+                "maxLength": 280
+              }
+            },
+            "additionalProperties": false
+          },
+          "until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Retour prévu, affiché aux visiteurs."
+          },
+          "version": {
+            "type": "integer"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
         "additionalProperties": false
       }
     },

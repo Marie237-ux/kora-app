@@ -12,11 +12,10 @@ import { CloseIcon } from './icons';
 // sends to the shops or the inspirations to find accounts to follow.
 
 const OPEN = 'kora.stories-open';
-// A story: a segmented ring around a play mark.
+// A story: a rounded play mark, white on the KORA orange disc of the button.
 const StoriesIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
-    <circle cx="12" cy="12" r="9" strokeDasharray="9.6 4.54" transform="rotate(-80 12 12)" />
-    <path d="M10.2 8.9v6.2l5-3.1Z" fill="currentColor" strokeLinejoin="round" strokeWidth={1.2} />
+  <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="currentColor" strokeWidth={2.4} strokeLinejoin="round">
+    <path d="M8.6 5.4v13.2l10.6-6.6Z" />
   </svg>
 );
 

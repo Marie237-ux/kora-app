@@ -1,0 +1,32 @@
+---
+/**
+ * Error and maintenance screen (layout after Airbnb's 404): the words and the ways out on the left, and on the right
+ * the KORA cat (cut from the logo) peeking over the error code, or over "Pause" during maintenance.
+ */
+interface Props {
+  title: string;
+  lead: string;
+  text?: string;
+  /** Shown big in the drawing (404, 500, 503, Pause). */
+  mark: string;
+  /** Small line under the text, e.g. "Code d'erreur : 404". */
+  code?: string;
+}
+const { title, lead, text, mark, code } = Astro.props;
+---
+
+<section class="oops">
+  <div class="wrap oops-grid">
+    <div class="oops-copy">
+      <h1 class="oops-title">{/[.!]$/.test(title) ? <Fragment>{title.slice(0, -1)}<em>{title.slice(-1)}</em></Fragment> : title}</h1>
+      <p class="oops-lead">{lead}</p>
+      {text && <p class="oops-text">{text}</p>}
+      {code && <p class="oops-code">{code}</p>}
+      <slot />
+    </div>
+    <div class="oops-art" aria-hidden="true">
+      <span class="oops-cat"></span>
+      <span class={'oops-mark' + (/^\d+$/.test(mark) ? '' : ' is-word')}>{mark}</span>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,65 @@
+---
+/**
+ * Maintenance page (switched on from the back office → Site): shown by the middleware at the address the visitor
+ * asked, with the team's message and planned return. It checks every 30 s and reloads by itself once the site is open.
+ * Visited directly while the site is open, it sends to the home page.
+ */
+import Site from '../../layouts/Site.astro';
+import ErrorScreen from '../../components/ErrorScreen.astro';
+import { api, localeOf, safe } from '../../lib/server';
+import { siteStatus } from '../../lib/site-status';
+const locale = localeOf(Astro.params.locale);
+if (!locale) return new Response(null, { status: 404 });
+const fr = locale === 'fr';
+const status = await siteStatus(locale);
+if (!status?.maintenance) return Astro.redirect('/' + locale, 302);
+Astro.response.status = 503;
+Astro.response.headers.set('Retry-After', '300');
+Astro.response.headers.set('Cache-Control', 'no-store');
+const whatsapp = (await safe(api(locale).request<{ data: { whatsapp: string | null } }>('/api/v1/content/contact'), { data: { whatsapp: null } })).value.data.whatsapp;
+// Planned return, in Douala time: "today at 14:00" or "Monday 1 December at 09:00".
+let until = '';
+if (status.until) {
+  const at = new Date(status.until);
+  const tag = locale + '-CM';
+  const day = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Africa/Douala' });
+  const hour = at.toLocaleTimeString(tag, { timeZone: 'Africa/Douala', hour: '2-digit', minute: '2-digit' });
+  until =
+    day(at) === day(new Date())
+      ? (fr ? 'aujourd’hui à ' : 'today at ') + hour
+      : at.toLocaleDateString(tag, { timeZone: 'Africa/Douala', weekday: 'long', day: 'numeric', month: 'long' }) + (fr ? ' à ' : ' at ') + hour;
+}
+---
+
+<Site locale={locale} title={fr ? 'Maintenance' : 'Maintenance'} bare>
+  <a class="oops-brand" href={'/' + locale}><img src="/brand/logo-ink.png" alt="KORA" width="120" height="52" /></a>
+  <ErrorScreen
+    title={fr ? 'On revient vite.' : 'Back very soon.'}
+    lead={status.message ?? (fr ? 'KORA fait une petite pause pour s’améliorer.' : 'KORA is taking a short break to get better.')}
+    text={fr ? 'Votre panier et vos commandes vous attendent. Cette page se rechargera toute seule à la réouverture.' : 'Your cart and your orders are waiting for you. This page will reload by itself when we reopen.'}
+    mark="Pause"
+  >
+    {until && (
+      <p class="oops-until">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+        {(fr ? 'Retour prévu ' : 'Planned return ') + until}
+      </p>
+    )}
+    {whatsapp && (
+      <div class="oops-actions">
+        <a class="btn btn-dark btn-small" href={whatsapp} target="_blank" rel="noopener">{fr ? 'Nous écrire sur WhatsApp' : 'Message us on WhatsApp'}</a>
+      </div>
+    )}
+  </ErrorScreen>
+</Site>
+
+<script>
+  // Reload as soon as the site reopens (the middleware then serves the real page at this same address).
+  const check = async () => {
+    try {
+      const r = await fetch('/api/v1/site/status', { headers: { Accept: 'application/json' }, cache: 'no-store' });
+      if (r.ok && !(await r.json()).data.maintenance) location.reload();
+    } catch {}
+  };
+  setInterval(check, 30_000);
+</script>
